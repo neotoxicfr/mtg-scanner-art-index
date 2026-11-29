@@ -1,7 +1,8 @@
 name: automerge
 
-# Tout ce qui passe les contrôles fusionne seul dans dev : PR de Dependabot
-# (majeures comprises, les tests décident) et du propriétaire. Les mises à
+# Tout ce qui passe la CI fusionne seul dans dev : PR de Dependabot
+# (majeures comprises, les tests décident) et du propriétaire. Plus de revue
+# CodeRabbit exigée (29/11) : la PR est relue avant d'être poussée. Les mises à
 # jour de SÉCURITÉ visent toujours la branche par défaut : elles sont
 # ramenées sur dev, jamais fusionnées sur main. Une modification faite avec
 # GITHUB_TOKEN ne déclenche aucun autre workflow : le même job repointe ET
@@ -14,7 +15,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  statuses: write
 
 jobs:
   automerge:
@@ -30,19 +30,11 @@ jobs:
       PR: ${{ github.event.pull_request.html_url }}
       BASE: ${{ github.event.pull_request.base.ref }}
       TETE: ${{ github.event.pull_request.head.ref }}
-      SHA: ${{ github.event.pull_request.head.sha }}
       AUTEUR: ${{ github.event.pull_request.user.login }}
     steps:
       - name: Ramener une mise à jour de sécurité sur dev
         if: env.BASE == 'main' && env.AUTEUR == 'dependabot[bot]'
         run: gh pr edit "$PR" --base dev
-      # CodeRabbit ignore Dependabot : pour une montée, la CI suffit. Le
-      # statut exigé sur dev est posé ici, à chaque nouveau commit de tête.
-      - name: Montée Dependabot, la CI suffit
-        if: env.AUTEUR == 'dependabot[bot]'
-        run: >-
-          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success
-          -f context=revue-coderabbit -f description="Montée Dependabot : la CI suffit" >/dev/null
       # main → dev (report de .github/) : un VRAI merge, pour que dev ne soit
       # jamais en retard sur main ; tout le reste en squash.
       - name: Fusion automatique dans dev
